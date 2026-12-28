@@ -1,5 +1,5 @@
 from langchain_core.documents import Document
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_core.tools import tool
 from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_ollama import ChatOllama, OllamaEmbeddings
@@ -64,7 +64,13 @@ def build_agent():
     graph.add_node("model", call_model)
     graph.add_node("tools", ToolNode(tools, handle_tool_errors=True))  # tell the model if a tool fails
     graph.add_edge(START, "model")
+
+    # After executing the model node, execute the routing function tools_condition to determine the next node.
+    # No need to explicitly write an edge from "model" to "tools" because tools_condition
+    # determines which node the graph should visit next based on the latest AIMessage in messages.
+    # If no tool is requested graph execution ends, if a tool is requested tool node is executed with whatever tool was requested.
     graph.add_conditional_edges("model", tools_condition)
+
     graph.add_edge("tools", "model")
     return graph.compile()
 
@@ -85,8 +91,16 @@ def main():
     except GraphRecursionError:
         print("The agent kept calling tools without answering, so it was stopped.")
     else:
+        input_tokens = output_tokens = 0
         for message in result["messages"]:
             message.pretty_print()
+            # Only the model's messages carry token counts; each one is a separate request to the model
+            if isinstance(message, AIMessage) and message.usage_metadata:
+                usage = message.usage_metadata
+                print(f"\nInput Tokens: {usage['input_tokens']} Output Tokens: {usage['output_tokens']}")
+                input_tokens += usage["input_tokens"]
+                output_tokens += usage["output_tokens"]
+        print(f"\nTotal Input Tokens: {input_tokens} Total Output Tokens: {output_tokens}")
 
 
 if __name__ == "__main__":
