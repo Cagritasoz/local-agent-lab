@@ -1,6 +1,12 @@
 # local-agent-lab
 
-Experiments with the building blocks of modern agentic systems, using local models through [Ollama](https://ollama.com). Each Python file is standalone and demonstrates one feature.
+Experiments with the building blocks of modern agentic systems, using local models through [Ollama](https://ollama.com). Each directory is a standalone example of one feature, with its own README.
+
+## Examples
+
+| Directory | Shows |
+| --- | --- |
+| [tool_calling_agent](tool_calling_agent/) | A LangGraph agent that loops between the model and its tools: vector search and multiplication |
 
 ## Setup
 
@@ -12,14 +18,14 @@ ollama pull qwen3.5:4b
 ollama pull qwen3-embedding:0.6b
 ```
 
-## Experiments
-
-| File | Shows |
-| --- | --- |
-| `tool_calling_agent.py` | A LangGraph agent that loops between the model and its tools: vector search over a few shop documents, and multiplication |
-
-Run one with:
+All examples share one environment, defined by the `pyproject.toml` in the root. Run any of them from the root:
 
 ```
-uv run tool_calling_agent.py
+uv run <directory>/main.py
 ```
+
+## Adding an example
+
+1. Create a directory named after the feature, with a `main.py` and a `README.md`. Larger examples can add more modules next to `main.py` and import them directly.
+2. Add any new dependencies from the root with `uv add <package>`.
+3. Add a row to the table above.
