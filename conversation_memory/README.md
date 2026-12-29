@@ -21,8 +21,14 @@ Try this:
 1. `My name is Alex.`
 2. `What is my name?` It remembers.
 3. `new`, then `What is my name?` It doesn't know, because this is a different conversation.
+4. `switch 1`, then `What is my name?` It remembers again, because the first conversation was saved.
 
-Type `exit` to quit.
+| Command | Does |
+| --- | --- |
+| `new` | Starts a new conversation |
+| `switch 1` | Goes back to conversation 1 |
+| `show` | Lists the conversations and the one you are in |
+| `exit` | Quits |
 
 ## Limits
 

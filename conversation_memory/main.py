@@ -37,16 +37,31 @@ def build_chatbot():
 def main():
     chatbot = build_chatbot()
     conversation = 1
-    print("Type 'new' to start a new conversation, or 'exit' to quit.")
+    conversations = [1]
+    print("Commands: 'new' starts a conversation, 'switch 1' goes to conversation 1, 'show' lists them, 'exit' quits.")
 
     while True:
         text = input("\nYou: ").strip()
         if not text:
             continue
+        words = text.split()
+        if words[0] == "switch" and len(words) <= 2:  # longer sentences are normal messages
+            number = words[1] if len(words) == 2 else ""
+            # Convert to int before comparing: the user types "1", but the list holds 1
+            if number.isdecimal() and int(number) in conversations:
+                conversation = int(number)
+                print(f"Switched to conversation {conversation}.")
+            else:
+                print(f"Type 'switch' and one of these numbers: {conversations}")
+            continue
+        if text == "show":
+            print(f"Conversations: {conversations} (you are in {conversation})")
+            continue
         if text == "exit":
             break
         if text == "new":
-            conversation += 1
+            conversation = len(conversations) + 1  # the next unused number, wherever we are now
+            conversations.append(conversation)
             print(f"Started conversation {conversation}.")
             continue
 
