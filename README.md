@@ -7,6 +7,7 @@ Experiments with the building blocks of modern agentic systems, using local mode
 | Directory | Shows |
 | --- | --- |
 | [tool_calling_agent](tool_calling_agent/) | A LangGraph agent that loops between the model and its tools: vector search and multiplication |
+| [conversation_memory](conversation_memory/) | A chatbot that remembers the conversation, using LangGraph's in-memory checkpointer |
 
 ## Setup
 
