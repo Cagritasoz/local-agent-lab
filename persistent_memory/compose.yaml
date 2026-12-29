@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab  # for local development only
+      POSTGRES_DB: chat_memory
+    ports:
+      - "127.0.0.1:5432:5432"  # only reachable from this computer
+    volumes:
+      - postgres_data:/var/lib/postgresql/data  # keeps the data when the container is removed
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U lab -d chat_memory"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  postgres_data:
