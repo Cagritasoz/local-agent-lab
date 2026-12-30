@@ -5,7 +5,7 @@ Searching documents by meaning (vector search) and by exact words (keyword searc
 Built in steps:
 
 - [x] 1. Database: save the documents with their embeddings
-- [ ] 2. Vector search and keyword search, side by side
+- [x] 2. Vector search and keyword search, side by side
 - [ ] 3. Merge the two with Reciprocal Rank Fusion
 - [ ] 4. Measure vector, keyword and hybrid search on test questions
 - [ ] 5. Give the search to an agent as a tool
@@ -16,7 +16,8 @@ Built in steps:
 | --- | --- |
 | `documents.py` | The 20 sample documents |
 | `database.py` | Creates the table and keeps it in sync with the documents |
-| `main.py` | Runs the example |
+| `search.py` | The vector search and the keyword search |
+| `main.py` | Runs both searches and prints them side by side |
 | `compose.yaml` | Postgres 19 with the pgvector extension |
 
 ## Run
@@ -28,7 +29,30 @@ docker compose -f hybrid_search/compose.yaml up -d --wait
 uv run hybrid_search/main.py
 ```
 
+That runs a few example questions. To ask your own:
+
+```
+uv run hybrid_search/main.py "Which laptop has 32 GB?"
+```
+
 You can edit `documents.py` and run it again. Only new or changed documents are embedded, and deleted ones are removed from the table.
+
+## The two searches
+
+| | Vector | Keyword |
+| --- | --- | --- |
+| Compares | Meaning, using embeddings | Words, reduced to their stems |
+| Score | Cosine similarity, 1 is identical | `ts_rank`, higher means more matching words |
+| Fails on | `240 Hz`: the right laptop is only third | `Can I get my money back?`: the text says "refunds" |
+| If nothing fits | Still returns the closest documents | Returns nothing, unless a common word happens to match |
+
+The two scores are on different scales, so they cannot be compared with each other.
+
+Things to know about keyword search in Postgres:
+
+- By default every word of the question has to match, which full questions rarely do. `search.py` changes that to any word.
+- `ts_rank` does not know which words are rare. In "I got ERR-5030 when my card was charged", the word "card" counts as much as the code, so the right document is not in the top three.
+- `ERR-4013` is stored as `err` and `-4013`, a negative number. Searching for `ERR-4013` works, but `4013` finds nothing.
 
 ## The table
 
