@@ -7,7 +7,7 @@ Built in steps:
 - [x] 1. Database: save the documents with their embeddings
 - [x] 2. Vector search and keyword search, side by side
 - [x] 3. Merge the two with Reciprocal Rank Fusion
-- [ ] 4. Measure vector, keyword and hybrid search on test questions
+- [x] 4. Measure vector, keyword and hybrid search on test questions
 - [ ] 5. Give the search to an agent as a tool
 
 ## Files
@@ -18,6 +18,8 @@ Built in steps:
 | `database.py` | Creates the table and keeps it in sync with the documents |
 | `search.py` | The vector, keyword and hybrid search |
 | `main.py` | Runs all three searches and prints them side by side |
+| `questions.py` | 36 test questions with the right document for each |
+| `evaluate.py` | Scores the three searches on those questions |
 | `compose.yaml` | Postgres 19 with the pgvector extension |
 
 ## Run
@@ -71,6 +73,34 @@ What it does not fix:
 - **A weak match in one search counts as much as a strong one.** For "Can I get my money back?", keyword search finds only `education-discount`, because of the word "get" ("teachers get 10% off"). That is first place, so it beats `refunds`, which vector search had right.
 - **Both searches being wrong.** "I got ERR-5030 when my card was charged" still misses.
 - **Comparisons.** "Which one has the best ram?" needs something that reads the numbers. Search only finds related text.
+
+## Measuring it
+
+```
+uv run hybrid_search/evaluate.py
+```
+
+For each test question it checks where the right document ended up:
+
+| | First | In top 3 | In top 5 |
+| --- | --- | --- | --- |
+| Vector | 26 of 36 (72%) | 35 (97%) | 36 (100%) |
+| Keyword | 21 of 36 (58%) | 26 (72%) | 29 (81%) |
+| Hybrid | 26 of 36 (72%) | 35 (97%) | 36 (100%) |
+
+Overall, hybrid is no better than vector search here. It is better on some questions and worse on others:
+
+| Right document first | Vector | Keyword | Hybrid |
+| --- | --- | --- | --- |
+| Exact codes, names and numbers (10) | 7 | 10 | **10** |
+| Asked in other words than the text (10) | **9** | 2 | 6 |
+| Full sentence with an important word (10) | 7 | 6 | 7 |
+| Comparisons (6) | 3 | 3 | 3 |
+
+- "First" matters if only one document is used. "In top 3" matters for an agent, because it reads all of them.
+- With only 20 documents, being in the top 5 is easy. Expect lower numbers with more documents.
+- With 36 questions, a difference of one or two is not proof of anything.
+- After changing the search, run it again. Do not remove questions that fail.
 
 ## The table
 
