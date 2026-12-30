@@ -6,7 +6,7 @@ Built in steps:
 
 - [x] 1. Database: save the documents with their embeddings
 - [x] 2. Vector search and keyword search, side by side
-- [ ] 3. Merge the two with Reciprocal Rank Fusion
+- [x] 3. Merge the two with Reciprocal Rank Fusion
 - [ ] 4. Measure vector, keyword and hybrid search on test questions
 - [ ] 5. Give the search to an agent as a tool
 
@@ -16,8 +16,8 @@ Built in steps:
 | --- | --- |
 | `documents.py` | The 20 sample documents |
 | `database.py` | Creates the table and keeps it in sync with the documents |
-| `search.py` | The vector search and the keyword search |
-| `main.py` | Runs both searches and prints them side by side |
+| `search.py` | The vector, keyword and hybrid search |
+| `main.py` | Runs all three searches and prints them side by side |
 | `compose.yaml` | Postgres 19 with the pgvector extension |
 
 ## Run
@@ -37,6 +37,14 @@ uv run hybrid_search/main.py "Which laptop has 32 GB?"
 
 You can edit `documents.py` and run it again. Only new or changed documents are embedded, and deleted ones are removed from the table.
 
+To check the type hints:
+
+```
+uv run mypy
+```
+
+It runs in strict mode, so a missing or wrong hint is an error. The settings are in the root `pyproject.toml`.
+
 ## The two searches
 
 | | Vector | Keyword |
@@ -52,7 +60,17 @@ Things to know about keyword search in Postgres:
 
 - By default every word of the question has to match, which full questions rarely do. `search.py` changes that to any word.
 - `ts_rank` does not know which words are rare. In "I got ERR-5030 when my card was charged", the word "card" counts as much as the code, so the right document is not in the top three.
-- `ERR-4013` is stored as `err` and `-4013`, a negative number. Searching for `ERR-4013` works, but `4013` finds nothing.
+- Postgres would read the end of `ERR-4013` as the negative number `-4013`, and a search for `4013` would find nothing. Hyphens are replaced by spaces, in the table and in the question, to avoid that.
+
+## Merging them
+
+`hybrid_search` runs both searches and merges them with Reciprocal Rank Fusion (RRF). It ignores the scores and uses only the position: a document gets `1 / (60 + rank)` from each list it is in, and the points are added up. Documents that both searches find rise to the top.
+
+What it does not fix:
+
+- **A weak match in one search counts as much as a strong one.** For "Can I get my money back?", keyword search finds only `education-discount`, because of the word "get" ("teachers get 10% off"). That is first place, so it beats `refunds`, which vector search had right.
+- **Both searches being wrong.** "I got ERR-5030 when my card was charged" still misses.
+- **Comparisons.** "Which one has the best ram?" needs something that reads the numbers. Search only finds related text.
 
 ## The table
 

@@ -6,29 +6,38 @@ from ollama import ResponseError
 
 from database import DB_URI, create_table, sync_documents
 from documents import DOCUMENTS
-from search import keyword_search, vector_search
+from search import SearchResult, hybrid_search, keyword_search, vector_search
 
-EXAMPLES = [
+EXAMPLES: list[str] = [
     "How long does the battery of the X210 last?",  # both find it
-    "240 Hz",                                       # vector search ranks the right laptop only third
-    "Can I get my money back?",                     # keyword search finds the wrong document
-    "When can I call you?",                         # keyword search finds nothing
+    "240 Hz",                                       # vector search ranks the right laptop only third, hybrid first
+    "When can I call you?",                         # keyword search finds nothing, hybrid still works
+    "Can I get my money back?",                     # hybrid is worse than vector search: "get" matches a wrong document
     "Do you sell phones?",                          # no document answers this, but both return something
 ]
 
 
-def compare(conn: psycopg.Connection, question: str):
-    """Print the results of both searches next to each other."""
+def format_result(result: SearchResult | None) -> str:
+    """Make the text for one cell. A search that found fewer documents leaves its cell empty."""
+    if result is None:
+        return "-"
+    return f"{result.source:<20} {result.score:.4f}"
+
+
+def compare(conn: psycopg.Connection, question: str) -> None:
+    """Print the results of the three searches next to each other."""
     print(f"\n{question}")
-    print(f"     {'VECTOR':<30}KEYWORD")
-    results = zip_longest(vector_search(conn, question), keyword_search(conn, question))
-    for rank, pair in enumerate(results, start=1):
-        # A search that found fewer documents leaves its side empty
-        vector, keyword = (f"{row[0]:<20} {row[1]:.3f}" if row else "-" for row in pair)
-        print(f"  {rank}. {vector:<30}{keyword}")
+    print(f"     {'VECTOR':<30}{'KEYWORD':<30}HYBRID")
+    rows = zip_longest(  # one row per rank, with None where a search has no more results
+        vector_search(conn, question),
+        keyword_search(conn, question),
+        hybrid_search(conn, question),
+    )
+    for rank, (vector, keyword, hybrid) in enumerate(rows, start=1):
+        print(f"  {rank}. {format_result(vector):<30}{format_result(keyword):<30}{format_result(hybrid)}")
 
 
-def main():
+def main() -> None:
     # Use the question from the command line if there is one, otherwise the examples
     questions = [" ".join(sys.argv[1:])] if len(sys.argv) > 1 else EXAMPLES
     try:

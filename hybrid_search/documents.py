@@ -6,7 +6,7 @@ because that is where one kind of search alone starts to fail.
 
 from langchain_core.documents import Document
 
-DOCUMENTS = [
+DOCUMENTS: list[Document] = [
     # Payment errors: almost the same meaning, only the code tells them apart
     Document(page_content="ERR-4012 means the bank declined the card. Contact your bank or pay with another card.", metadata={"source": "err-4012"}),
     Document(page_content="ERR-4013 means the card has expired. Update the expiry date or pay with another card.", metadata={"source": "err-4013"}),
