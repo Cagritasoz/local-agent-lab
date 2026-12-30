@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: pgvector/pgvector:1.0.0-pg19  # Postgres 19 with the pgvector extension installed
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab  # for local development only
+      POSTGRES_DB: hybrid_search
+    ports:
+      - "127.0.0.1:5433:5432"  # 5433, so it can run next to the persistent_memory database
+    volumes:
+      - postgres_data:/var/lib/postgresql  # since Postgres 18 this is the folder to keep, not .../data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U lab -d hybrid_search"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  postgres_data:

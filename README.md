@@ -9,6 +9,7 @@ Experiments with the building blocks of modern agentic systems, using local mode
 | [tool_calling_agent](tool_calling_agent/) | A LangGraph agent that loops between the model and its tools: vector search and multiplication |
 | [conversation_memory](conversation_memory/) | A chatbot that remembers the conversation, using LangGraph's in-memory checkpointer |
 | [persistent_memory](persistent_memory/) | The same chatbot with its conversations saved in Postgres, so they survive a restart |
+| [hybrid_search](hybrid_search/) | Searching documents by meaning and by exact words, with Postgres and pgvector (in progress) |
 
 ## Setup
 
