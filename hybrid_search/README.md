@@ -9,8 +9,8 @@ Built in steps:
 - [x] 3. Merge the two with Reciprocal Rank Fusion
 - [x] 4. Measure vector, keyword and hybrid search on test questions
 - [x] 5. Give the search to an agent as a tool
-- [ ] 6. Test the agent's answers (done), then add a second tool that compares laptops
-- [ ] 7. Check each answer before the user sees it
+- [x] 6. Test the agent's answers
+- [x] 7. Check each answer before the user sees it
 
 ## Files
 
@@ -20,7 +20,8 @@ Built in steps:
 | `database.py` | Creates the table and keeps it in sync with the documents |
 | `search.py` | The vector, keyword and hybrid search |
 | `main.py` | Runs all three searches and prints them side by side |
-| `agent.py` | A LangGraph agent that uses the hybrid search as its tool |
+| `agent.py` | A LangGraph agent that uses the hybrid search as its tool, and has its answers checked |
+| `check.py` | The check: a separate model call that judges an answer |
 | `questions.py` | The test questions, with the right document and the facts the answer needs |
 | `evaluate.py` | Scores the three searches: was the right document found? |
 | `evaluate_agent.py` | Scores the agent: does the answer contain the right facts? |
@@ -128,9 +129,23 @@ In one run over the 36 test questions, the right document was among those the ag
 | `4013` | It answered without searching |
 | I got ERR-5030 when my card was charged | It searched for `ERR-5030 card charged error`, missed the document, and said the code is not in the documents |
 
-The agent does not check its own answers. It stops when the model replies without asking for a tool, whether the answer is right or not.
+## The check step
 
-Comparisons can also sound more certain than they are. "Which one has the best ram?" gives the Nimbus X210, but the documents do not say how much memory the Forge G7 and the Pebble S1 have.
+Both questions above go wrong because a plain agent stops as soon as the model replies, right or not. So every answer goes to a `check` node first:
+
+```
+START -> model -- wants a tool --> tools --> back to model
+           ^ \--- has an answer -> check -- good, or out of retries --> END
+           \--------- sent back ----/
+```
+
+1. **Did it search?** The code can see that, so no model is needed. If not, the answer is sent back once.
+2. **Does the answer say it does not know, and do the documents support it?** A separate call to the same model fills in a `Verdict` with these two values and a reason.
+3. **What happens next is decided by the code.** A bad answer goes back with the reason and the advice to search with fewer words, at most twice (`MAX_RETRIES`). If it is still not supported after that, the user gets "I couldn't find that in the shop's documents."
+
+`agent.py` prints all of it: every search, every answer, the verdict, and what was sent back.
+
+A small model needs simple questions here. A first version asked "does this answer the question?", and it called `4013` a greeting.
 
 ## Testing the answers
 
@@ -138,25 +153,25 @@ Comparisons can also sound more certain than they are. "Which one has the best r
 uv run hybrid_search/evaluate_agent.py
 ```
 
-It asks the agent all 58 questions, which takes about two minutes, and prints every answer. An answer is correct if it contains the expected facts, such as "14 days". The 36 search questions are used again, plus 22 only for the agent:
+It asks the agent all 69 questions, which takes about seven minutes, and prints every answer. An answer is correct if it contains the expected facts, such as "14 days". The 36 search questions are used again, plus 33 only for the agent. It scores the first answer and the one after the check:
 
-| Kind | Correct |
-| --- | --- |
-| Exact, meaning, mixed and comparison (the 36 search questions) | 33 of 36 |
-| New: not used while building the agent | 8 of 12 |
-| No answer: the documents do not say, so the agent has to admit it | 4 of 8 |
-| Chat: nothing to look up | 2 of 2 |
-| **Total** | **47 of 58 (81%)** |
+| Kind | Before the check | After |
+| --- | --- | --- |
+| Exact, meaning, mixed and comparison (the 36 search questions) | 34 | 36 |
+| New: written before the check step (12) | 9 | 10 |
+| No answer: the documents do not say, so the agent has to admit it (8) | 6 | 8 |
+| Unseen: not used to tune the check (11) | 8 | 10 |
+| Chat: nothing to look up (2) | 2 | 2 |
+| **Total (69)** | **59 (86%)** | **66 (96%)** |
 
-Two runs gave the same score. What goes wrong:
+This is one run. The check fixed seven answers and broke none, but:
 
-- **It does not search** for a bare number, such as `4013`, `5030` or `15:00`.
-- **It makes things up.** Asked about Linux, it said that all laptops come with Windows. No document says that.
-- **It searches, but misses the document or a fact**, as with ERR-5030.
+- **It is not reliable.** It rejected "No, we do not sell phones" and accepted "No, we do not sell monitors". No document says either.
+- **It misses details.** It accepted that an expired gift card gives ERR-4013, which is about payment cards.
+- **It only judges what was found.** "What if I drop my laptop?" got a true answer without CarePlus, because that document was not found.
+- **It costs time.** A question takes about 6 seconds on average. If the documents have no answer, both retries are used up, because the agent cannot tell "does not exist" from "not found yet".
 
-Small prompt changes matter. Without "and do not tell about the documents returned" in the prompt, one run scored 51 of 58.
-
-The test only looks for words, so read the answers too. "Which one has the best ram?" counts as correct, but the agent never knew the memory of two of the four laptops.
+The test only looks for words, so read the answers too.
 
 ## The table
 

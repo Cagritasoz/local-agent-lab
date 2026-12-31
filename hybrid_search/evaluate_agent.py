@@ -1,4 +1,4 @@
-"""Score the agent's answers: does each one contain the facts it should?"""
+"""Score the agent's answers, before and after the check step: does each one contain the facts it should?"""
 
 import time
 from typing import NamedTuple
@@ -6,11 +6,9 @@ from typing import NamedTuple
 import psycopg
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.errors import GraphRecursionError
-from langgraph.graph import MessagesState
-from langgraph.graph.state import CompiledStateGraph
 from ollama import ResponseError
 
-from agent import build_agent, make_search_tool
+from agent import ShopAgent, build_agent, make_search_tool
 from database import DB_URI, create_table, sync_documents
 from documents import DOCUMENTS
 from questions import AGENT_QUESTIONS, QUESTIONS, AnswerTest
@@ -22,9 +20,11 @@ TESTS: list[AnswerTest] = [AnswerTest(test.question, test.facts, test.kind) for 
 class Outcome(NamedTuple):
     """What happened when the agent got one test question."""
     test: AnswerTest
-    answer: str
-    tool_calls: int
-    tokens: int  # input and output together
+    first_answer: str  # before the check
+    answer: str        # what the user sees
+    retries: int       # how often the check sent the answer back
+    tokens: int        # input and output together, including the check
+    first_correct: bool
     correct: bool
 
 
@@ -42,43 +42,53 @@ def has_facts(answer: str, facts: list[str]) -> bool:
     )
 
 
-def run_test(agent: CompiledStateGraph[MessagesState], test: AnswerTest) -> Outcome:
-    """Ask the agent one question, in a new conversation, and score the answer."""
+def run_test(agent: ShopAgent, test: AnswerTest) -> Outcome:
+    """Ask the agent one question, in a new conversation, and score its first and its final answer."""
     try:
-        result = agent.invoke({"messages": [HumanMessage(content=test.question)]}, {"recursion_limit": 12})
+        result = agent.invoke({"messages": [HumanMessage(content=test.question)]}, {"recursion_limit": 25})
     except GraphRecursionError:  # counts as a wrong answer, the other questions still run
-        return Outcome(test, "(stopped: kept calling tools)", 0, 0, False)
+        stopped = "(stopped: kept calling tools)"
+        return Outcome(test, stopped, stopped, 0, 0, False, False)
 
     replies = [message for message in result["messages"] if isinstance(message, AIMessage)]
-    answer = replies[-1].text
+    answers = [reply.text for reply in replies if not reply.tool_calls]
     return Outcome(
         test=test,
-        answer=answer,
-        tool_calls=sum(len(reply.tool_calls) for reply in replies),
-        tokens=sum(reply.usage_metadata["total_tokens"] for reply in replies if reply.usage_metadata),
-        correct=has_facts(answer, test.facts),
+        first_answer=answers[0],
+        answer=answers[-1],
+        retries=sum(isinstance(message, HumanMessage) for message in result["messages"]) - 1,  # the first is the question
+        tokens=sum(reply.usage_metadata["total_tokens"] for reply in replies + result["check_replies"] if reply.usage_metadata),
+        first_correct=has_facts(answers[0], test.facts),
+        correct=has_facts(answers[-1], test.facts),
     )
 
 
 def print_outcome(outcome: Outcome) -> None:
     print(f"\n{'ok   ' if outcome.correct else 'WRONG'} [{outcome.test.kind}] {outcome.test.question}")
-    print(f"      {' '.join(outcome.answer.split())}")  # on one line
+    if outcome.answer != outcome.first_answer:
+        print(f"      First: {' '.join(outcome.first_answer.split())}")  # on one line
+    print(f"      {' '.join(outcome.answer.split())}")
+    if outcome.retries:
+        print(f"      Sent back {outcome.retries} times")
     if not outcome.correct:
-        print(f"      Expected: {' and '.join(outcome.test.facts)}. Tool calls: {outcome.tool_calls}")
+        print(f"      Expected: {' and '.join(outcome.test.facts)}")
 
 
 def print_totals(outcomes: list[Outcome], seconds: float) -> None:
     total = len(outcomes)
-    correct = sum(outcome.correct for outcome in outcomes)
-    print(f"\nCORRECT ANSWERS: {correct} of {total} ({correct / total:.0%})")
+    print(f"\n{'CORRECT ANSWERS':<20}{'before check':<16}after check")
     for kind in dict.fromkeys(outcome.test.kind for outcome in outcomes):  # each kind once, in order
-        of_this_kind = [outcome.correct for outcome in outcomes if outcome.test.kind == kind]
-        print(f"  {kind:<12}{sum(of_this_kind)} of {len(of_this_kind)}")
-    print(
-        f"Per question: {seconds / total:.1f} seconds, "
-        f"{sum(outcome.tool_calls for outcome in outcomes) / total:.1f} tool calls, "
-        f"{sum(outcome.tokens for outcome in outcomes) / total:.0f} tokens"
-    )
+        of_this_kind = [outcome for outcome in outcomes if outcome.test.kind == kind]
+        before = sum(outcome.first_correct for outcome in of_this_kind)
+        print(f"{f'{kind} ({len(of_this_kind)})':<20}{before:<16}{sum(outcome.correct for outcome in of_this_kind)}")
+    before = sum(outcome.first_correct for outcome in outcomes)
+    after = sum(outcome.correct for outcome in outcomes)
+    print(f"{f'total ({total})':<20}{f'{before} ({before / total:.0%})':<16}{after} ({after / total:.0%})")
+
+    print(f"\nFixed by the check: {[o.test.question for o in outcomes if o.correct and not o.first_correct]}")
+    print(f"Broken by the check: {[o.test.question for o in outcomes if o.first_correct and not o.correct]}")
+    print(f"Answers sent back that were already right: {sum(o.first_correct and o.retries > 0 for o in outcomes)}")
+    print(f"Per question: {seconds / total:.1f} seconds, {sum(outcome.tokens for outcome in outcomes) / total:.0f} tokens")
 
 
 def main() -> None:

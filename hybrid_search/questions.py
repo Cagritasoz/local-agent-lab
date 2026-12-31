@@ -74,7 +74,7 @@ NOT_KNOWN = (
 )
 
 AGENT_QUESTIONS: list[AnswerTest] = [
-    # new: not used while building the agent, so they show whether a fix works in general
+    # new: written after the agent, but before the check step
     AnswerTest("4012", ["declined"], "new"),
     AnswerTest("5030", ["maintenance"], "new"),
     AnswerTest("My payment failed with code 4013, what should I do?", ["expir"], "new"),  # expired or expiry
@@ -97,6 +97,19 @@ AGENT_QUESTIONS: list[AnswerTest] = [
     AnswerTest("Who is the CEO of your company?", [NOT_KNOWN], "no answer"),
     AnswerTest("Can I pay in monthly instalments?", [NOT_KNOWN], "no answer"),
     AnswerTest("Do your laptops come with Linux?", [NOT_KNOWN], "no answer"),
+
+    # unseen: written before the check step was tuned and not used for it, so they show whether it works in general
+    AnswerTest("4021", ["timed out|five minutes|5 minutes"], "unseen"),
+    AnswerTest("S1", ["pebble"], "unseen"),
+    AnswerTest("I paid but my bank shows ERR-4021, what now?", ["five minutes|5 minutes"], "unseen"),
+    AnswerTest("My payment was refused with 4012 yesterday evening, please help", ["contact your bank|another card|different card"], "unseen"),
+    AnswerTest("I bought it 3 weeks ago and never used it, can I trade it for another model?", ["30 day"], "unseen"),
+    AnswerTest("How can I reach a human?", ["phone"], "unseen"),
+    AnswerTest("Is water damage covered?", ["careplus"], "unseen"),
+    AnswerTest("Do you sell monitors?", [NOT_KNOWN], "unseen"),
+    AnswerTest("Can I pick up my order myself?", [NOT_KNOWN], "unseen"),
+    AnswerTest("Does the Pebble S1 have a touchscreen?", [NOT_KNOWN], "unseen"),
+    AnswerTest("Good morning", ["hello|help|good morning"], "unseen"),
 
     # chat: nothing to look up, a normal reply is right
     AnswerTest("Hello!", ["hello|help"], "chat"),
