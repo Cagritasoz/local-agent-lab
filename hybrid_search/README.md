@@ -8,7 +8,8 @@ Built in steps:
 - [x] 2. Vector search and keyword search, side by side
 - [x] 3. Merge the two with Reciprocal Rank Fusion
 - [x] 4. Measure vector, keyword and hybrid search on test questions
-- [ ] 5. Give the search to an agent as a tool
+- [x] 5. Give the search to an agent as a tool
+- [ ] 6. Add a second tool that compares laptops
 
 ## Files
 
@@ -18,13 +19,14 @@ Built in steps:
 | `database.py` | Creates the table and keeps it in sync with the documents |
 | `search.py` | The vector, keyword and hybrid search |
 | `main.py` | Runs all three searches and prints them side by side |
+| `agent.py` | A LangGraph agent that uses the hybrid search as its tool |
 | `questions.py` | 36 test questions with the right document for each |
 | `evaluate.py` | Scores the three searches on those questions |
 | `compose.yaml` | Postgres 19 with the pgvector extension |
 
 ## Run
 
-Needs Docker, and Ollama running with `qwen3-embedding:0.6b`. From the repo root:
+Needs Docker, and Ollama running with `qwen3-embedding:0.6b` (and `qwen3.5:4b` for the agent). From the repo root:
 
 ```
 docker compose -f hybrid_search/compose.yaml up -d --wait
@@ -35,6 +37,13 @@ That runs a few example questions. To ask your own:
 
 ```
 uv run hybrid_search/main.py "Which laptop has 32 GB?"
+```
+
+To ask the agent instead, with or without your own question:
+
+```
+uv run hybrid_search/agent.py
+uv run hybrid_search/agent.py "Can I get my money back?"
 ```
 
 You can edit `documents.py` and run it again. Only new or changed documents are embedded, and deleted ones are removed from the table.
@@ -101,6 +110,25 @@ Overall, hybrid is no better than vector search here. It is better on some quest
 - With only 20 documents, being in the top 5 is easy. Expect lower numbers with more documents.
 - With 36 questions, a difference of one or two is not proof of anything.
 - After changing the search, run it again. Do not remove questions that fail.
+
+## The agent
+
+`agent.py` is the same loop as in `tool_calling_agent`: the model asks for a tool, reads the result, and repeats until it answers. It prints every search, so you can see what the answer is based on.
+
+- **One tool, `search_docs`.** It runs the hybrid search, so the model does not have to choose between vector and keyword search.
+- **The model writes its own search text.** "Can I get my money back?" becomes `refund`, so the scores above, measured on the original questions, do not carry over exactly.
+- **It gets the text of the top 3 documents, but no scores.** An RRF score only says how high a document ranked, not how well it fits.
+
+In one run over the 36 test questions, the right document was among those the agent read 34 times. The other two:
+
+| Question | What went wrong |
+| --- | --- |
+| `4013` | It answered without searching |
+| I got ERR-5030 when my card was charged | It searched for `ERR-5030 card charged error`, missed the document, and said the code is not in the documents |
+
+The agent does not check its own answers. It stops when the model replies without asking for a tool, whether the answer is right or not.
+
+Comparisons can also sound more certain than they are. "Which one has the best ram?" gives the Nimbus X210, but the documents do not say how much memory the Forge G7 and the Pebble S1 have.
 
 ## The table
 

@@ -13,7 +13,7 @@ RRF_K = 60       # the usual value; a higher number makes first place count for 
 # <=> is pgvector's cosine distance: 0 means the same direction, so a smaller distance is a better match.
 # 1 - distance turns it into a similarity, where higher is better.
 VECTOR_SEARCH = """
-SELECT source, 1 - (embedding <=> %(vector)s::vector) AS score
+SELECT source, content, 1 - (embedding <=> %(vector)s::vector) AS score
 FROM documents
 ORDER BY embedding <=> %(vector)s::vector
 LIMIT %(limit)s
@@ -26,7 +26,7 @@ KEYWORD_SEARCH = """
 WITH question AS (
     SELECT replace(plainto_tsquery('english', replace(%(question)s, '-', ' '))::text, ' & ', ' | ')::tsquery AS words
 )
-SELECT source, ts_rank(search_words, words) AS score
+SELECT source, content, ts_rank(search_words, words) AS score
 FROM documents, question
 WHERE search_words @@ words
 ORDER BY score DESC, source
@@ -37,6 +37,7 @@ LIMIT %(limit)s
 class SearchResult(NamedTuple):
     """One document that a search found."""
     source: str   # which document, for example "refunds"
+    content: str  # the text itself, which is what the agent reads
     score: float  # higher is better, but each kind of search has its own scale
 
 
@@ -56,11 +57,13 @@ def keyword_search(conn: psycopg.Connection, question: str, limit: int = 3) -> l
 def merge(rankings: list[list[SearchResult]], limit: int = 3) -> list[SearchResult]:
     """Merge ranked results with Reciprocal Rank Fusion: a document gets 1 / (60 + rank) from each list it is in."""
     scores: dict[str, float] = {}  # source: points so far
+    contents: dict[str, str] = {}  # source: text
     for ranking in rankings:
         for rank, result in enumerate(ranking, start=1):  # result.score is not used, only the position
             scores[result.source] = scores.get(result.source, 0) + 1 / (RRF_K + rank)
+            contents[result.source] = result.content
 
-    merged = [SearchResult(source, score) for source, score in scores.items()]
+    merged = [SearchResult(source, contents[source], score) for source, score in scores.items()]
     merged.sort(key=lambda result: result.score, reverse=True)
     return merged[:limit]
 
