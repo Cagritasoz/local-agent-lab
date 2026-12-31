@@ -22,7 +22,7 @@ SYSTEM = SystemMessage(content=(
     "You are a helpful assistant for a laptop shop. "
     "For any question about the shop, call search_docs first and answer only from what it returns. "
     "It always returns the closest documents, even if none of them answers the question. "
-    "If the answer is not in them, say that you don't know and do not tell about the documents returned."
+    "If the answer is not in them, say that you don't know and do not tell about the documents returned. "
     "If the question has several parts, search for each part separately. "
     "Keep your answers short."
 ))

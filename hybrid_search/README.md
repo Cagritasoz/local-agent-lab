@@ -9,7 +9,8 @@ Built in steps:
 - [x] 3. Merge the two with Reciprocal Rank Fusion
 - [x] 4. Measure vector, keyword and hybrid search on test questions
 - [x] 5. Give the search to an agent as a tool
-- [ ] 6. Add a second tool that compares laptops
+- [ ] 6. Test the agent's answers (done), then add a second tool that compares laptops
+- [ ] 7. Check each answer before the user sees it
 
 ## Files
 
@@ -20,8 +21,9 @@ Built in steps:
 | `search.py` | The vector, keyword and hybrid search |
 | `main.py` | Runs all three searches and prints them side by side |
 | `agent.py` | A LangGraph agent that uses the hybrid search as its tool |
-| `questions.py` | 36 test questions with the right document for each |
-| `evaluate.py` | Scores the three searches on those questions |
+| `questions.py` | The test questions, with the right document and the facts the answer needs |
+| `evaluate.py` | Scores the three searches: was the right document found? |
+| `evaluate_agent.py` | Scores the agent: does the answer contain the right facts? |
 | `compose.yaml` | Postgres 19 with the pgvector extension |
 
 ## Run
@@ -129,6 +131,32 @@ In one run over the 36 test questions, the right document was among those the ag
 The agent does not check its own answers. It stops when the model replies without asking for a tool, whether the answer is right or not.
 
 Comparisons can also sound more certain than they are. "Which one has the best ram?" gives the Nimbus X210, but the documents do not say how much memory the Forge G7 and the Pebble S1 have.
+
+## Testing the answers
+
+```
+uv run hybrid_search/evaluate_agent.py
+```
+
+It asks the agent all 58 questions, which takes about two minutes, and prints every answer. An answer is correct if it contains the expected facts, such as "14 days". The 36 search questions are used again, plus 22 only for the agent:
+
+| Kind | Correct |
+| --- | --- |
+| Exact, meaning, mixed and comparison (the 36 search questions) | 33 of 36 |
+| New: not used while building the agent | 8 of 12 |
+| No answer: the documents do not say, so the agent has to admit it | 4 of 8 |
+| Chat: nothing to look up | 2 of 2 |
+| **Total** | **47 of 58 (81%)** |
+
+Two runs gave the same score. What goes wrong:
+
+- **It does not search** for a bare number, such as `4013`, `5030` or `15:00`.
+- **It makes things up.** Asked about Linux, it said that all laptops come with Windows. No document says that.
+- **It searches, but misses the document or a fact**, as with ERR-5030.
+
+Small prompt changes matter. Without "and do not tell about the documents returned" in the prompt, one run scored 51 of 58.
+
+The test only looks for words, so read the answers too. "Which one has the best ram?" counts as correct, but the agent never knew the memory of two of the four laptops.
 
 ## The table
 
