@@ -13,9 +13,10 @@ CHECK_PROMPT = SystemMessage(content=(
 
 
 class Verdict(BaseModel):
-    """What the check has to fill in. The model sees the descriptions, and can only reply in this form.
+    """What the check has to fill in. Ollama forces the reply into this form: these fields, in this order.
 
-    Each field is something simple to read from the text. Whether the answer is good enough is decided in agent.py.
+    The model does not see the descriptions, they only explain the fields to whoever reads this code.
+    It works from the field names, so those have to be clear. Whether the answer is good enough is decided in agent.py.
     """
     says_unknown: bool = Field(description=(
         "Does the answer say that it does not know, that it has no information, "

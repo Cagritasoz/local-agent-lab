@@ -173,6 +173,16 @@ This is one run. The check fixed seven answers and broke none, but:
 
 The test only looks for words, so read the answers too.
 
+## Possible next step: a reranker
+
+A reranker is a model that reads the question together with each document that the search found, and puts them in a new order. The search stays as it is: it finds about 10 candidates quickly, and the slower reranker sorts only those.
+
+It could help here because hybrid search has the right document in the top 5 for all 36 questions, but first for only 26. It looks at how well a document fits, which RRF does not: RRF only knows the positions.
+
+- With these 20 documents the agent gains little, because it reads the top 3 and the right document is there for 35 of 36 questions. With many more documents, or if the agent should read only one or two, it matters more.
+- It cannot help if the search did not find the document at all.
+- It is one more model to run for every search. Measure it with `evaluate.py` before keeping it.
+
 ## The table
 
 | Column | Type | For |
