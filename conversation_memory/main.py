@@ -1,3 +1,5 @@
+import os
+
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_ollama import ChatOllama
 from langgraph.checkpoint.memory import InMemorySaver
@@ -5,7 +7,7 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 from ollama import ResponseError
 
 OLLAMA_URL = "http://localhost:11434"
-CHAT_MODEL = "qwen3.5:4b"
+CHAT_MODEL = os.environ.get("CHAT_MODEL", "qwen3.5:4b")  # set the variable to use another model
 
 SYSTEM = SystemMessage(content="You are a friendly assistant. Keep your answers short.")
 

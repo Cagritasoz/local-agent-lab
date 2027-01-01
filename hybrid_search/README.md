@@ -29,7 +29,7 @@ Built in steps:
 
 ## Run
 
-Needs Docker, and Ollama running with `qwen3-embedding:0.6b` (and `qwen3.5:4b` for the agent). From the repo root:
+Needs Docker, and Ollama running with `qwen3-embedding:0.6b` (and the [chat model](../README.md#chat-model) for the agent). From the repo root:
 
 ```
 docker compose -f hybrid_search/compose.yaml up -d --wait

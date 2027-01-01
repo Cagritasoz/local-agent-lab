@@ -1,3 +1,5 @@
+import os
+
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_ollama import ChatOllama
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -6,7 +8,7 @@ from ollama import ResponseError
 from psycopg import OperationalError
 
 OLLAMA_URL = "http://localhost:11434"
-CHAT_MODEL = "qwen3.5:4b"
+CHAT_MODEL = os.environ.get("CHAT_MODEL", "qwen3.5:4b")  # set the variable to use another model
 
 # Matches compose.yaml
 DB_URI = "postgresql://lab:lab@127.0.0.1:5432/chat_memory?connect_timeout=5"

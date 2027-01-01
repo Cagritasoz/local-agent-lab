@@ -1,3 +1,5 @@
+import os
+
 from langchain_core.documents import Document
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_core.tools import tool
@@ -9,7 +11,7 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from ollama import ResponseError
 
 OLLAMA_URL = "http://localhost:11434"
-CHAT_MODEL = "mimo-v2.6:9b-q4_K_M"  # or "qwen3.5:4b", which is smaller and faster
+CHAT_MODEL = os.environ.get("CHAT_MODEL", "qwen3.5:4b")  # set the variable to use another model
 EMBEDDING_MODEL = "qwen3-embedding:0.6b"
 
 SYSTEM = SystemMessage(content=(

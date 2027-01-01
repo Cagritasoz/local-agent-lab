@@ -20,19 +20,25 @@ uv sync
 ollama pull qwen3-embedding:0.6b
 ```
 
-Then pull the chat model for the machine:
-
-| Machine | Chat model | Pull it with |
-| --- | --- | --- |
-| Laptop | MiMo 9B | `ollama pull mimo-v2.6:9b-q4_K_M` |
-| Desktop | Qwen 4B | `ollama pull qwen3.5:4b` |
-
-Each example sets its chat model in `CHAT_MODEL`, at the top of its `main.py` (`agent.py` in `hybrid_search`). Change it there if it names the other machine's model.
-
 All examples share one environment, defined by the `pyproject.toml` in the root. Run any of them from the root:
 
 ```
 uv run <directory>/main.py
+```
+
+### Chat model
+
+The examples use the model named in the `CHAT_MODEL` environment variable, or `qwen3.5:4b` if it is not set. Pull the one for the machine:
+
+| Machine | Chat model | `CHAT_MODEL` | Pull it with |
+| --- | --- | --- | --- |
+| Desktop | Qwen 4B | not needed | `ollama pull qwen3.5:4b` |
+| Laptop | MiMo 9B | `mimo-v2.6:9b-q4_K_M` | `ollama pull mimo-v2.6:9b-q4_K_M` |
+
+To set it permanently on Windows, run this once and then restart the terminal and the IDE:
+
+```
+setx CHAT_MODEL "mimo-v2.6:9b-q4_K_M"
 ```
 
 ## Adding an example

@@ -10,7 +10,7 @@ A chatbot that remembers what you said earlier in the conversation, such as your
 
 ## Run
 
-Needs Ollama running with `qwen3.5:4b`. From the repo root:
+Needs Ollama running with the [chat model](../README.md#chat-model). From the repo root:
 
 ```
 uv run conversation_memory/main.py

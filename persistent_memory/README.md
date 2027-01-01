@@ -10,7 +10,7 @@ The chatbot from [conversation_memory](../conversation_memory/), with its conver
 
 ## Run
 
-Needs Docker, and Ollama running with `qwen3.5:4b`. From the repo root:
+Needs Docker, and Ollama running with the [chat model](../README.md#chat-model). From the repo root:
 
 ```
 docker compose -f persistent_memory/compose.yaml up -d --wait

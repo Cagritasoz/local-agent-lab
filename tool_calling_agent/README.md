@@ -15,7 +15,7 @@ START -> model -> tools -> model -> ... -> END
 
 ## Run
 
-Needs Ollama running with `qwen3.5:4b` and `qwen3-embedding:0.6b`. From the repo root:
+Needs Ollama running with the [chat model](../README.md#chat-model) and `qwen3-embedding:0.6b`. From the repo root:
 
 ```
 uv run tool_calling_agent/main.py

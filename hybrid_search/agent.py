@@ -1,6 +1,7 @@
 """An agent that answers questions about the shop with hybrid search, and checks its answer before giving it."""
 
 import operator
+import os
 import sys
 from typing import Annotated, Literal
 
@@ -20,7 +21,7 @@ from database import DB_URI, OLLAMA_URL, create_table, sync_documents
 from documents import DOCUMENTS
 from search import hybrid_search
 
-CHAT_MODEL = "qwen3.5:4b"
+CHAT_MODEL = os.environ.get("CHAT_MODEL", "qwen3.5:4b")  # set the variable to use another model
 MAX_RETRIES = 2  # how often a rejected answer is sent back
 NOT_FOUND = "I couldn't find that in the shop's documents."  # replaces an answer that is still unsupported after that
 
