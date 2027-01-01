@@ -17,9 +17,17 @@ Requires Python 3.13+, [uv](https://docs.astral.sh/uv/) and a running Ollama ser
 
 ```
 uv sync
-ollama pull qwen3.5:4b
 ollama pull qwen3-embedding:0.6b
 ```
+
+Then pull the chat model for the machine:
+
+| Machine | Chat model | Pull it with |
+| --- | --- | --- |
+| Laptop | MiMo 9B | `ollama pull mimo-v2.6:9b-q4_K_M` |
+| Desktop | Qwen 4B | `ollama pull qwen3.5:4b` |
+
+Each example sets its chat model in `CHAT_MODEL`, at the top of its `main.py` (`agent.py` in `hybrid_search`). Change it there if it names the other machine's model.
 
 All examples share one environment, defined by the `pyproject.toml` in the root. Run any of them from the root:
 

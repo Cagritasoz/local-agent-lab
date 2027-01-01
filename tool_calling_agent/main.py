@@ -9,7 +9,7 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from ollama import ResponseError
 
 OLLAMA_URL = "http://localhost:11434"
-CHAT_MODEL = "qwen3.5:4b"
+CHAT_MODEL = "mimo-v2.6:9b-q4_K_M"  # or "qwen3.5:4b", which is smaller and faster
 EMBEDDING_MODEL = "qwen3-embedding:0.6b"
 
 SYSTEM = SystemMessage(content=(
